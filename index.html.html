@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KW-offenseplaybook-builder(진) · 30 Yard NCAA Field</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f6f8;--card:#fff;--text:#18212b;--muted:#657181;--border:#d5dbe2;--accent:#2563eb;--accent-bg:#e8efff;--concept:#0d9488;--concept-bg:#ccfbf1}
+@media(prefers-color-scheme:dark){:root{--bg:#111820;--card:#1b2632;--text:#e8edf3;--muted:#aab6c3;--border:#3a4653;--accent:#8ab4ff;--accent-bg:#263b5d;--concept:#5eead4;--concept-bg:#134e4a}}
+*{box-sizing:border-box}body{margin:0;padding:20px;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.app{max-width:1050px;margin:auto;display:flex;flex-direction:column;gap:12px}.toolbar,.panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button,select,input,textarea{border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--card);color:var(--text);font:inherit;min-width:0}button{cursor:pointer}button:hover{border-color:var(--accent)}button.primary{background:var(--accent-bg);border-color:var(--accent)}button.concept-btn{background:var(--concept-bg);border-color:var(--concept);font-weight:600}select{flex:1;min-width:190px}.meta{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.muted,.small{color:var(--muted);font-size:12px}.field-wrap{padding:10px}.field-svg{display:block;width:100%;height:auto;max-height:850px;touch-action:none}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.coords{display:grid;grid-template-columns:1fr 1fr;gap:8px}.coords label{font-size:12px;color:var(--muted)}.coords input{width:100%;margin-top:4px}.status{font-size:12px;color:var(--muted);align-self:center}.player{cursor:grab;touch-action:none}.player:active{cursor:grabbing}h1{font-size:21px;margin:0}h2{font-size:16px;margin:0 0 8px}.grow{flex:1}
+.roster-matrix{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;margin-top:8px}
+.roster-row{display:grid;grid-template-columns:56px 1fr 78px;gap:6px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+.roster-row.selected{border-color:var(--accent);background:var(--accent-bg)}
+.roster-row.concept-active{border-color:var(--concept)}
+.roster-badge{font-weight:700;font-size:13px;text-align:center;padding:4px 6px;border-radius:6px;background:var(--card);border:1px solid var(--border)}
+.roster-row input,.roster-row select{padding:6px;font-size:13px;width:100%;min-width:0}
+.roster-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.concept-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.concept-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.concept-slot{display:grid;grid-template-columns:108px 1fr 78px;gap:6px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+.concept-role{font-size:12px;font-weight:700;padding:4px 6px;border-radius:6px;background:var(--concept-bg);border:1px solid var(--concept);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.concept-slot select,.concept-slot input{padding:6px;font-size:13px;width:100%;min-width:0}
+.badge-pill{display:inline-block;font-size:11px;padding:2px 7px;border-radius:999px;background:var(--concept-bg);color:var(--text);border:1px solid var(--concept);margin-left:6px;vertical-align:middle}
+.label-pill-bg{fill:rgba(17,24,32,.84);stroke:rgba(255,255,255,.16);stroke-width:1}
+@media(max-width:650px){body{padding:10px}.grid{grid-template-columns:1fr}.field-svg{min-height:400px}.roster-matrix,.concept-slots{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="app" id="pb30">
+ <div class="toolbar">
+  <h1>KW-offenseplaybook-builder(진)</h1>
+  <span class="grow"></span><label for="formation" class="small">Formation</label>
+  <select id="formation"><option>Shotgun 2x2</option><option>Shotgun Trips Right</option><option>Shotgun Trips Left</option><option>Shotgun Bunch Right</option><option>Pistol</option><option>I-Formation</option><option>Singleback</option><option>Empty 3x2</option></select>
+  <button id="load">불러오기</button><button id="save" class="primary">포메이션 저장</button>
+ </div>
+ <section class="panel meta"><div><strong> N C A A Half Field · 30 Yard View</strong><div class="small">우리 진형 0 yd → 상대 진형 30 yd</div></div><div style="text-align:right"><strong>LOS · 10 yd</strong><div class="small">공격 방향 ↑</div></div></section>
+ <section class="panel field-wrap">
+  <svg id="field" class="field-svg" viewBox="0 0 760 760" role="img" aria-label="30 yard football play field">
+   <rect x="75" y="35" width="610" height="690" rx="2" fill="#287849" stroke="#fff" stroke-width="3" />
+   <g id="yardlines" stroke="#fff" fill="none" opacity=".8"></g><g id="hashes" stroke="#fff" stroke-width="2" opacity=".85"></g><g id="yardnums" fill="#fff" font-size="19" font-weight="600" text-anchor="middle"></g>
+   <line id="los" x1="75" x2="685" y1="0" y2="0" stroke="#ffd166" stroke-width="4" stroke-dasharray="10 6"/><text id="loslabel" x="380" y="0" text-anchor="middle" fill="#ffe09a" font-size="17" font-weight="bold">LOS · 10 YD</text>
+   <g id="routes"></g><g id="players"></g><text x="380" y="24" text-anchor="middle" fill="#fff" font-size="14">상대 진형 · 30 YD</text><text x="380" y="750" text-anchor="middle" fill="#fff" font-size="14">우리 진형 · 0 YD</text>
+  </svg>
+  <p class="small" style="text-align:center;margin:8px 0 0">선수를 드래그해 위치를 조정하세요. X는 필드 왼쪽에서의 거리(야드), Y는 우리 진형 기준 거리입니다.</p>
+ </section>
+ <div class="grid">
+  <section class="panel"><h2>선수 얼라인먼트 (좌표 수정)</h2><label class="small" for="playerSelect">선수 선택</label><select id="playerSelect" style="width:100%;margin:4px 0 10px"></select><div class="coords"><label>가로 X (yd)<input id="px" type="number" step=".1"></label><label>세로 Y (yd)<input id="py" type="number" step=".1"></label></div><button id="apply" style="width:100%;margin-top:10px">좌표 적용</button></section>
+  <section class="panel"><h2>필드 설정</h2><div class="small">필드 폭: 53.33 yd</div><div class="small">표시 길이: 30 yd</div><div class="small">NCAA 해쉬 간격: 13.33 yd</div><div class="small">LOS: 우리 진형 기준 10 yd</div><p class="small">해쉬마크는 각 사이드라인에서 20야드 안쪽에 표시됩니다.</p></section>
+ </div>
+
+ <section class="panel">
+  <div class="roster-head">
+   <div>
+    <h2 style="margin:0">패스 컨셉 전용 칸 <span id="conceptSummary" class="badge-pill">Mesh · 2명</span></h2>
+    <div class="small">전체 선수 루트 설정과 별개입니다. 컨셉을 고르고 각 역할에 선수와 야드(yd)만 지정하면 컨셉에 맞게 루트를 그려줍니다.</div>
+   </div>
+   <div class="toolbar" style="padding:0;border:0">
+    <button id="applyConcept" class="concept-btn">컨셉 루트 그리기</button>
+    <button id="clearConcept">컨셉 해제</button>
+   </div>
+  </div>
+  <div class="concept-controls">
+   <label class="small" for="conceptSelect">패스 컨셉</label>
+   <select id="conceptSelect" style="min-width:220px">
+    <option value="Mesh">Mesh (2명 · Mesh / Drag)</option>
+    <option value="Flood">Flood (3명 · Flat / Out / Go)</option>
+    <option value="Smash">Smash (2명 · Hitch / Corner)</option>
+    <option value="Levels">Levels (2명 · Drag / In / Dig)</option>
+    <option value="Y-Cross">Y-Cross (3명 · Seam / In / Dig / Flat)</option>
+    <option value="Spacing">Spacing (3명 · Hitch / Flat / Curl)</option>
+    <option value="Four Verts">Four Verts (4명 · Go / Seam / Seam / Go)</option>
+    <option value="Curl Flat">Curl Flat (2명 · Curl / Flat)</option>
+    <option value="Slant Flat">Slant Flat (2명 · Slant / Flat)</option>
+    <option value="Screen">Screen (2명 · Screen / Block)</option>
+   </select>
+   <label class="small" for="conceptSide">방향 기준</label>
+   <select id="conceptSide" style="min-width:150px">
+    <option value="auto">선수 위치 자동</option>
+    <option value="right">우측 공격 (→)</option>
+    <option value="left">좌측 공격 (←)</option>
+   </select>
+   <label class="small" style="display:flex;align-items:center;gap:4px;cursor:pointer">
+    <input type="checkbox" id="keepExistingRoutes" checked> 기존 루트 유지
+   </label>
+  </div>
+  <div id="conceptSlots" class="concept-slots"></div>
+ </section>
+
+ <section class="panel">
+  <div class="roster-head">
+   <div>
+    <h2 style="margin:0">전체 선수 Route &amp; 야드 설정</h2>
+    <div class="small">개별 루트를 자유롭게 수정할 수 있습니다. (컨셉이 적용된 선수는 청록 테두리로 표시되며, 비워두면 기본 길이)</div>
+   </div>
+   <div class="toolbar" style="padding:0;border:0">
+    <button id="applyAllMatrix" class="primary">Route·야드 일괄 반영</button>
+    <button id="clearRoutes">모든 Route 지우기</button>
+   </div>
+  </div>
+  <div id="rosterMatrix" class="roster-matrix"></div>
+ </section>
+ <div class="panel">
+  <h2>Play 메모</h2>
+  <div class="small">Play 이름과 QB 진행 순서를 기록할 수 있습니다.</div>
+  <div class="grid" style="margin-top:8px">
+   <label class="small">Play 이름<input id="playName" placeholder="예: Trips Right - Flood" style="width:100%;margin-top:4px"></label>
+   <label class="small">QB Read / Progression<input id="qbRead" placeholder="예: Flat → Out → Go" style="width:100%;margin-top:4px"></label>
+  </div>
+  <label class="small" style="display:block;margin-top:8px">Coaching Points<textarea id="coaching" rows="2" placeholder="코칭 포인트 입력" style="width:100%;margin-top:4px"></textarea></label>
+ </div>
+ <div class="toolbar">
+  <button id="reset">기본 위치 초기화</button>
+  <button id="export">JSON 내보내기</button>
+  <button id="importBtn">JSON 가져오기</button>
+  <input id="importFile" type="file" accept=".json,application/json" style="display:none">
+  <button id="exportPng">PNG 저장</button>
+  <span id="status" class="status" aria-live="polite">선수를 선택해 얼라인먼트를 수정하세요.</span>
+ </div>
+</main>
+<script>
+(()=>{
+ const NS='kw-jin:';
+ const SVG_NS='http://www.w3.org/2000/svg';
+ const root=document.getElementById('pb30');const $=id=>document.getElementById(id);
+ const W=53.333,H=30,left=75,right=685,top=35,bottom=725;
+ const sx=x=>left+x/W*(right-left),sy=y=>bottom-y/H*(bottom-top);
+ const make=(name,x,y)=>({name,x,y,route:'None',yard:null,conceptRole:null,conceptDir:null});
+ let players=[],selected=0,drag=null;
+
+ const routeOptions=['None','Go','Fade','Slant','Quick Out','Out','In / Dig','Post','Corner','Hitch','Curl','Drag','Mesh','Wheel','Seam','Flat','Screen','Block'];
+ const routeLabels={'None':'선택 안 함'};
+ const routeDefs={
+  'Go':[[0,0],[0,9]],'Fade':[[0,0],[-2,4],[-3,10]],'Slant':[[0,0],[0,3],[4,9]],
+  'Quick Out':[[0,0],[0,3],[-4,3]],'Out':[[0,0],[0,6],[-5,6]],'In / Dig':[[0,0],[0,6],[5,6]],
+  'Post':[[0,0],[0,5],[4,11]],'Corner':[[0,0],[0,5],[-5,10]],'Hitch':[[0,0],[0,5],[0,3]],
+  'Curl':[[0,0],[0,8],[0,5]],'Drag':[[0,0],[3,3],[10,3]],'Mesh':[[0,0],[3,3],[10,3]],
+  'Wheel':[[0,0],[0,4],[-2,6],[-5,10]],'Seam':[[0,0],[0,10]],'Flat':[[0,0],[0,2],[-7,2]],
+  'Screen':[[0,0],[-5,-1],[-8,-1]],'Block':[[0,0],[0,2]]
+ };
+ const defaultYards={'Go':12,'Fade':12,'Slant':8,'Quick Out':4,'Out':8,'In / Dig':10,'Post':14,'Corner':12,'Hitch':5,'Curl':8,'Drag':4,'Mesh':5,'Wheel':10,'Seam':12,'Flat':2,'Screen':1,'Block':2};
+
+ const concepts={
+  'Mesh':{slots:[{role:'Mesh #1',route:'Mesh',yard:5,dir:'in'},{role:'Mesh #2',route:'Drag',yard:6,dir:'in'}]},
+  'Flood':{slots:[{role:'Flat',route:'Flat',yard:2,dir:'out'},{role:'Out',route:'Out',yard:7,dir:'out'},{role:'Go',route:'Go',yard:14,dir:'up'}]},
+  'Smash':{slots:[{role:'Hitch',route:'Hitch',yard:5,dir:'up'},{role:'Corner',route:'Corner',yard:12,dir:'out'}]},
+  'Levels':{slots:[{role:'Shallow',route:'Drag',yard:4,dir:'in'},{role:'Dig',route:'In / Dig',yard:12,dir:'in'}]},
+  'Y-Cross':{slots:[{role:'Seam',route:'Seam',yard:12,dir:'up'},{role:'Cross',route:'In / Dig',yard:14,dir:'in'},{role:'Flat',route:'Flat',yard:2,dir:'out'}]},
+  'Spacing':{slots:[{role:'Spot 1',route:'Hitch',yard:5,dir:'up'},{role:'Spot 2',route:'Flat',yard:2,dir:'out'},{role:'Spot 3',route:'Curl',yard:8,dir:'up'}]},
+  'Four Verts':{slots:[{role:'Outside L',route:'Go',yard:16,dir:'up'},{role:'Seam L',route:'Seam',yard:14,dir:'up'},{role:'Seam R',route:'Seam',yard:14,dir:'up'},{role:'Outside R',route:'Go',yard:16,dir:'up'}]},
+  'Curl Flat':{slots:[{role:'Curl',route:'Curl',yard:9,dir:'up'},{role:'Flat',route:'Flat',yard:2,dir:'out'}]},
+  'Slant Flat':{slots:[{role:'Slant',route:'Slant',yard:7,dir:'in'},{role:'Flat',route:'Flat',yard:2,dir:'out'}]},
+  'Screen':{slots:[{role:'RB / WR',route:'Screen',yard:1,dir:'out'},{role:'Blocker',route:'Block',yard:2,dir:'up'}]}
+ };
+
+ let conceptState={name:'Mesh',side:'auto',assignments:[]};
+
+ function svgEl(tag,attrs={},text=null){
+  const el=document.createElementNS(SVG_NS,tag);
+  for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));
+  if(text!==null)el.textContent=text;
+  return el;
+ }
+ function resolveSideSign(p,dirMode){
+  const sideMode=$('conceptSide').value;
+  const fieldSign=p.x < W/2 ? -1 : 1;
+  if(sideMode==='left')return dirMode==='in'?1:-1;
+  if(sideMode==='right')return dirMode==='in'?-1:1;
+  if(dirMode==='in')return -fieldSign;
+  if(dirMode==='out')return fieldSign;
+  return fieldSign;
+ }
+ function buildRoutePts(p,type,yard,dirMode=null){
+  const pts=routeDefs[type];if(!pts||type==='None')return null;
+  const sideSign=p.x < W/2 ? -1 : 1;
+  const maxDy=Math.max(...pts.map(pt=>pt[1]));
+  const targetYd=(typeof yard==='number'&&!Number.isNaN(yard))?Math.max(-8,Math.min(22,yard)):null;
+  const scaleY=(targetYd!==null&&maxDy>0)?targetYd/maxDy:1;
+  const dirSign=dirMode?resolveSideSign(p,dirMode):sideSign;
+  return pts.map(([dx,dy],i)=>{
+   if(i===0)return [p.x,p.y];
+   let nextDx=dx;
+   if(type==='Out'||type==='Quick Out'||type==='Flat'||type==='Corner'||type==='Wheel'||type==='Fade'||type==='Screen'){
+    nextDx=Math.abs(dx)*(dirMode?dirSign:sideSign);
+   }else if(type==='In / Dig'||type==='Slant'||type==='Drag'||type==='Mesh'){
+    nextDx=Math.abs(dx)*(dirMode?dirSign:-sideSign);
+   }else if(type==='Post'){
+    nextDx=Math.abs(dx)*(dirMode?dirSign:-sideSign)*0.85;
+   }
+   const nextY=targetYd!==null?Math.max(0,Math.min(H,p.y+dy*scaleY)):Math.max(0,Math.min(H,p.y+dy));
+   const nextX=Math.max(0,Math.min(W,p.x+nextDx));
+   return [nextX,nextY];
+  });
+ }
+ function routePath(p,idx){
+  const pts=buildRoutePts(p,p.route,p.yard,p.conceptDir);if(!pts)return [];
+  const isConcept=Boolean(p.conceptRole);
+  const strokeColor=isConcept?'#5eead4':'#ffdf70';
+  const markerId=isConcept?'routeArrowConcept':'routeArrow';
+  const d=pts.map(([x,y],i)=>`${i?'L':'M'} ${sx(x)} ${sy(y)}`).join(' ');
+  const dash=(p.route==='Block'||p.route==='Screen')?'8 5':null;
+  const pathAttrs={d,fill:'none',stroke:strokeColor,'stroke-width':isConcept?4.2:3.6,'stroke-linecap':'round','stroke-linejoin':'round','marker-end':`url(#${markerId})`};
+  if(dash)pathAttrs['stroke-dasharray']=dash;
+  const nodes=[svgEl('path',pathAttrs)];
+  if(p.yard!==null&&p.yard!==undefined){
+   const last=pts[pts.length-1];
+   const tag=isConcept?`${p.conceptRole} · ${p.yard}yd`:`${p.yard}yd`;
+   const staggerY=(idx%2===0)?-18:-34;
+   const lx=Math.max(left+48,Math.min(right-48,sx(last[0])));
+   const ly=Math.max(top+16,Math.min(bottom-12,sy(last[1])+staggerY));
+   const boxW=Math.max(54,tag.length*7.2+16);
+   nodes.push(svgEl('rect',{x:lx-boxW/2,y:ly-12,width:boxW,height:18,rx:6,class:'label-pill-bg'}));
+   nodes.push(svgEl('text',{x:lx,y:ly+1,'text-anchor':'middle',fill:strokeColor,'font-size':11,'font-weight':'700'},tag));
+  }
+  return nodes;
+ }
+ function drawRoutes(){
+  const g=$('routes');
+  const defs=svgEl('defs');
+  const m1=svgEl('marker',{id:'routeArrow',markerWidth:7,markerHeight:7,refX:5,refY:3,orient:'auto'});
+  m1.appendChild(svgEl('path',{d:'M0 0 L6 3 L0 6',fill:'none',stroke:'#ffdf70','stroke-width':1.2}));
+  const m2=svgEl('marker',{id:'routeArrowConcept',markerWidth:7,markerHeight:7,refX:5,refY:3,orient:'auto'});
+  m2.appendChild(svgEl('path',{d:'M0 0 L6 3 L0 6',fill:'none',stroke:'#5eead4','stroke-width':1.2}));
+  defs.appendChild(m1);defs.appendChild(m2);
+  const nodes=[defs];
+  players.forEach((p,i)=>{nodes.push(...routePath(p,i));});
+  g.replaceChildren(...nodes);
+ }
+
+ const bases={
+ 'Shotgun 2x2':[make('X',4,10),make('LT',20.5,10),make('LG',24,10),make('C',27.5,10),make('RG',31,10),make('RT',34.5,10),make('Y',39,10),make('H',17,10),make('Z',49,10),make('QB',27.5,6),make('RB',23,5)],
+ 'Shotgun Trips Right':[make('X',4,10),make('LT',20.5,10),make('LG',24,10),make('C',27.5,10),make('RG',31,10),make('RT',34.5,10),make('Y',39,10),make('H',43,10),make('Z',49,10),make('QB',27.5,6),make('RB',23,5)],
+ 'Shotgun Trips Left':[make('Z',4,10),make('LT',20.5,10),make('LG',24,10),make('C',27.5,10),make('RG',31,10),make('RT',34.5,10),make('Y',14,10),make('H',10,10),make('X',49,10),make('QB',27.5,6),make('RB',32,5)],
+ 'Shotgun Bunch Right':[make('X',4,10),make('LT',20.5,10),make('LG',24,10),make('C',27.5,10),make('RG',31,10),make('RT',34.5,10),make('Y',43,10),make('H',46,9.5),make('Z',46,11),make('QB',27.5,6),make('RB',23,5)],
+ 'Pistol':[make('X',4,10),make('LT',20.5,10),make('LG',24,10),make('C',27.5,10),make('RG',31,10),make('RT',34.5,10),make('Y',39,10),make('H',49,10),make('Z',14,10),make('QB',27.5,6),make('RB',27.5,3)],
+ 'I-Formation':[make('X',4,10),make('LT',20.5,10),make('LG',24,10),make('C',27.5,10),make('RG',31,10),make('RT',34.5,10),make('Y',39,10),make('Z',49,10),make('QB',27.5,7),make('FB',27.5,4.5),make('RB',27.5,2)],
+ 'Singleback':[make('X',4,10),make('LT',20.5,10),make('LG',24,10),make('C',27.5,10),make('RG',31,10),make('RT',34.5,10),make('Y',39,10),make('H',16,10),make('Z',49,10),make('QB',27.5,6),make('RB',27.5,3)],
+ 'Empty 3x2':[make('X',4,10),make('LT',20.5,10),make('LG',24,10),make('C',27.5,10),make('RG',31,10),make('RT',34.5,10),make('Y',39,10),make('H',43,10),make('Z',49,10),make('F',14,10),make('QB',27.5,6)]
+ };
+ function drawField(){
+  const lines=[],nums=[],hash=[];
+  for(let yd=0;yd<=30;yd+=5){
+   const y=sy(yd);
+   lines.push(svgEl('line',{x1:left,x2:right,y1:y,y2:y,'stroke-width':yd===10?0:1.6}));
+   if(yd>0&&yd<30){
+    nums.push(svgEl('text',{x:48,y:y+6},yd));
+    nums.push(svgEl('text',{x:712,y:y+6},yd));
+   }
+  }
+  for(let yd=0;yd<=30;yd+=1){
+   const y=sy(yd);
+   for(const x of [sx(20),sx(33.333)])hash.push(svgEl('line',{x1:x-5,x2:x+5,y1:y,y2:y}));
+  }
+  $('yardlines').replaceChildren(...lines);
+  $('yardnums').replaceChildren(...nums);
+  $('hashes').replaceChildren(...hash);
+  const losY=sy(10);
+  $('los').setAttribute('y1',losY);$('los').setAttribute('y2',losY);
+  $('loslabel').setAttribute('y',losY-8);
+ }
+ function readStored(name){
+  const keys=[NS+name,'pb30:'+name];
+  for(const k of keys){
+   try{
+    const raw=localStorage.getItem(k);
+    if(!raw)continue;
+    const parsed=JSON.parse(raw);
+    if(Array.isArray(parsed)&&parsed.length>0&&parsed.every(p=>p&&typeof p.name==='string'&&typeof p.x==='number'&&typeof p.y==='number'))return parsed;
+    if(parsed&&Array.isArray(parsed.players)&&parsed.players.length>0)return parsed;
+   }catch(e){}
+  }
+  return null;
+ }
+ function loadFormation(){
+  const name=$('formation').value;
+  const stored=readStored(name);
+  if(Array.isArray(stored)){
+   players=stored.map(p=>({conceptRole:null,conceptDir:null,...p}));
+  }else if(stored&&Array.isArray(stored.players)){
+   players=stored.players.map(p=>({conceptRole:null,conceptDir:null,...p}));
+   $('playName').value=stored.playName||'';
+   $('qbRead').value=stored.qbRead||'';
+   $('coaching').value=stored.coaching||'';
+   if(stored.concept&&concepts[stored.concept.name]){
+    conceptState=stored.concept;
+    $('conceptSelect').value=stored.concept.name;
+    $('conceptSide').value=stored.concept.side||'auto';
+   }
+  }else{
+   players=structuredClone(bases[name]);
+  }
+  selected=0;initConceptSlots();render();
+  $('status').textContent=stored?'저장된 사용자 포메이션을 불러왔습니다.':'기본 포메이션을 불러왔습니다.';
+ }
+ function initConceptSlots(){
+  const cName=$('conceptSelect').value;
+  const spec=concepts[cName];
+  const preferred=['H','Y','Z','X','RB','F','FB'];
+  const picks=players.filter(p=>preferred.includes(p.name)).map(p=>p.name);
+  conceptState.name=cName;
+  conceptState.assignments=spec.slots.map((s,i)=>({
+   role:s.role,
+   route:s.route,
+   playerName:picks[i]||(players[i]?players[i].name:''),
+   yard:s.yard,
+   dir:s.dir
+  }));
+  $('conceptSummary').textContent=`${cName} · ${spec.slots.length}명`;
+  renderConceptSlots();
+ }
+ function getSelectedConceptPlayers(){
+  return [...$('conceptSlots').querySelectorAll('.c-player')].map(el=>el.value);
+ }
+ function renderConceptSlots(){
+  const currentSelected=getSelectedConceptPlayers();
+  $('conceptSlots').innerHTML=conceptState.assignments.map((a,i)=>{
+   const picked=currentSelected[i]??a.playerName;
+   const taken=new Set(currentSelected.filter((_,idx)=>idx!==i));
+   const opts=players.map(p=>{
+    const disabled=taken.has(p.name)?' disabled':'';
+    const sel=p.name===picked?' selected':'';
+    return `<option value="${p.name}"${sel}${disabled}>${p.name} (${p.route})</option>`;
+   }).join('');
+   return `
+   <div class="concept-slot" data-slot="${i}">
+    <span class="concept-role" title="${a.role} → ${a.route}">${a.role}</span>
+    <select class="c-player" aria-label="${a.role} 선수 선택">${opts}</select>
+    <input type="number" step=".5" min="-8" max="22" class="c-yd" value="${a.yard??''}" placeholder="yd" aria-label="${a.role} 야드">
+   </div>`;
+  }).join('');
+ }
+ function applyConcept(){
+  const spec=concepts[$('conceptSelect').value];
+  const slotEls=[...$('conceptSlots').querySelectorAll('.concept-slot')];
+  const keepExisting=$('keepExistingRoutes').checked;
+  const used=new Set();
+  const applied=[];
+  if(!keepExisting){
+   players.forEach(p=>{p.route='None';p.yard=null;p.conceptRole=null;p.conceptDir=null;});
+  }
+  for(let i=0;i<slotEls.length;i++){
+   const pName=slotEls[i].querySelector('.c-player').value;
+   const rawYd=slotEls[i].querySelector('.c-yd').value.trim();
+   if(!pName){$('status').textContent=`${spec.slots[i].role} 슬롯의 선수를 선택하세요.`;return;}
+   if(used.has(pName)){$('status').textContent=`중복 선수(${pName})가 선택되었습니다. 서로 다른 선수를 지정하세요.`;return;}
+   used.add(pName);
+   const p=players.find(pl=>pl.name===pName);
+   if(!p)continue;
+   const s=spec.slots[i];
+   const yd=rawYd===''?s.yard:Number(rawYd);
+   const validYd=!Number.isNaN(yd)?yd:s.yard;
+   p.route=s.route;
+   p.yard=validYd;
+   p.conceptRole=s.role;
+   p.conceptDir=s.dir;
+   conceptState.assignments[i]={...conceptState.assignments[i],playerName:pName,route:s.route,yard:validYd,dir:s.dir};
+   applied.push(`${p.name}(${s.route} ${validYd}yd)`);
+  }
+  conceptState.side=$('conceptSide').value;
+  render();
+  $('status').textContent=`${$('conceptSelect').value} 컨셉 적용: ${applied.join(', ')}`;
+ }
+ function clearConcept(){
+  players.forEach(p=>{if(p.conceptRole){p.conceptRole=null;p.conceptDir=null;p.route='None';p.yard=null;}});
+  render();
+  $('status').textContent='패스 컨셉 적용을 해제했습니다.';
+ }
+ function commitMatrix(){
+  const rows=[...$('rosterMatrix').querySelectorAll('.roster-row')];
+  let changed=0;
+  rows.forEach((row,i)=>{
+   const p=players[i];if(!p)return;
+   const nr=row.querySelector('.m-route').value;
+   const rawYd=row.querySelector('.m-yd').value.trim();
+   const ny=rawYd===''?null:Number(rawYd);
+   const validYd=ny!==null&&!Number.isNaN(ny)?ny:null;
+   if(p.route!==nr||p.yard!==validYd)changed++;
+   p.route=nr;p.yard=validYd;
+   if(nr==='None'){p.conceptRole=null;p.conceptDir=null;}
+  });
+  drawRoutes();
+  return changed;
+ }
+ function renderMatrix(){
+  const opts=r=>routeOptions.map(o=>`<option value="${o}"${o===r?' selected':''}>${routeLabels[o]||o}</option>`).join('');
+  $('rosterMatrix').innerHTML=players.map((p,i)=>`
+   <div class="roster-row${i===selected?' selected':''}${p.conceptRole?' concept-active':''}" data-row="${i}">
+    <span class="roster-badge">${p.name}</span>
+    <select class="m-route" aria-label="${p.name} Route">${opts(p.route||'None')}</select>
+    <input type="number" step=".5" min="-8" max="22" class="m-yd" value="${p.yard??''}" placeholder="yd" aria-label="${p.name} 야드" title="라우트 야드 (yd)">
+   </div>`).join('');
+ }
+ function render(){
+  const gPlayers=$('players');
+  const nodes=players.map((p,i)=>{
+   const cx=sx(p.x),cy=sy(p.y);
+   const fill=i===selected?'#ffd166':(p.conceptRole?'#99f6e4':'#f8fafc');
+   const g=svgEl('g',{class:'player','data-i':i});
+   g.appendChild(svgEl('circle',{cx,cy,r:19,fill,stroke:'#173b2a','stroke-width':3}));
+   g.appendChild(svgEl('text',{x:cx,y:cy+5,'text-anchor':'middle','font-size':13,'font-weight':'bold',fill:'#173b2a','pointer-events':'none'},p.name));
+   return g;
+  });
+  gPlayers.replaceChildren(...nodes);
+  $('playerSelect').innerHTML=players.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('');
+  $('playerSelect').value=selected;
+  syncInputs();
+  renderMatrix();
+  renderConceptSlots();
+  drawRoutes();
+ }
+ function syncInputs(){let p=players[selected];if(!p)return;$('px').value=p.x.toFixed(1);$('py').value=p.y.toFixed(1)}
+ function select(i){selected=i;$('playerSelect').value=i;render()}
+ $('apply').addEventListener('click',()=>{let p=players[selected];p.x=Math.max(0,Math.min(W,+$('px').value));p.y=Math.max(0,Math.min(H,+$('py').value));render()});
+ $('players').addEventListener('pointerdown',e=>{let g=e.target.closest('.player');if(!g)return;selected=+g.dataset.i;drag=selected;render();$('field').setPointerCapture?.(e.pointerId)});
+ $('field').addEventListener('pointermove',e=>{if(drag===null)return;let r=$('field').getBoundingClientRect(),vx=(e.clientX-r.left)/r.width*760,vy=(e.clientY-r.top)/r.height*760,p=players[drag];p.x=Math.max(0,Math.min(W,(vx-left)/(right-left)*W));p.y=Math.max(0,Math.min(H,(bottom-vy)/(bottom-top)*H));render()});$('field').addEventListener('pointerup',()=>drag=null);$('field').addEventListener('pointercancel',()=>drag=null);
+ $('formation').addEventListener('change',loadFormation);$('load').addEventListener('click',loadFormation);
+ $('save').addEventListener('click',()=>{
+  const name=$('formation').value;
+  const payload={app:'KW-offenseplaybook-builder(진)',formation:name,playName:$('playName').value,qbRead:$('qbRead').value,coaching:$('coaching').value,concept:conceptState,players};
+  try{localStorage.setItem(NS+name,JSON.stringify(payload));$('status').textContent='현재 포메이션·컨셉·메모를 저장했습니다.'}catch(e){$('status').textContent='브라우저 저장이 제한되어 있습니다. JSON으로 내보내 백업하세요.'}
+ });
+ $('reset').addEventListener('click',()=>{players=structuredClone(bases[$('formation').value]);selected=0;initConceptSlots();render();$('status').textContent='기본 위치로 초기화했습니다. 저장된 수정본은 덮어쓰지 않았습니다.'});
+ $('playerSelect').addEventListener('change',e=>{select(+e.target.value)});
+ $('conceptSelect').addEventListener('change',initConceptSlots);
+ $('conceptSlots').addEventListener('change',e=>{
+  if(e.target.classList.contains('c-player')){
+   const slot=e.target.closest('.concept-slot');if(!slot)return;
+   const idx=+slot.dataset.slot;
+   conceptState.assignments[idx].playerName=e.target.value;
+   renderConceptSlots();
+  }else if(e.target.classList.contains('c-yd')){
+   const slot=e.target.closest('.concept-slot');if(!slot)return;
+   const idx=+slot.dataset.slot;
+   const raw=e.target.value.trim();
+   conceptState.assignments[idx].yard=raw===''?null:Number(raw);
+  }
+ });
+ $('conceptSide').addEventListener('change',()=>{conceptState.side=$('conceptSide').value;if(players.some(p=>p.conceptRole))drawRoutes();});
+ $('applyConcept').addEventListener('click',applyConcept);
+ $('clearConcept').addEventListener('click',clearConcept);
+ $('rosterMatrix').addEventListener('change',e=>{
+  const row=e.target.closest('.roster-row');if(!row)return;
+  const i=+row.dataset.row,p=players[i];if(!p)return;
+  if(e.target.classList.contains('m-route')){
+   const nr=e.target.value;
+   p.route=nr;
+   if(nr==='None'){p.yard=null;p.conceptRole=null;p.conceptDir=null;row.querySelector('.m-yd').value='';}
+   else if(p.yard===null||p.yard===undefined){p.yard=defaultYards[nr]??6;row.querySelector('.m-yd').value=p.yard;}
+   renderConceptSlots();
+   drawRoutes();
+  }else if(e.target.classList.contains('m-yd')){
+   const raw=e.target.value.trim();
+   p.yard=raw===''?null:Number(raw);
+   drawRoutes();
+  }
+ });
+ $('applyAllMatrix').addEventListener('click',()=>{
+  const changed=commitMatrix();
+  renderConceptSlots();
+  $('status').textContent=`전체 ${players.length}명 중 ${changed}명의 Route·야드를 반영했습니다.`;
+ });
+ $('clearRoutes').addEventListener('click',()=>{players.forEach(p=>{p.route='None';p.yard=null;p.conceptRole=null;p.conceptDir=null;});render();$('status').textContent='모든 Route를 지웠습니다.';});
+ $('export').addEventListener('click',()=>{let data={app:'KW-offenseplaybook-builder(진)',playName:$('playName').value,qbRead:$('qbRead').value,coaching:$('coaching').value,formation:$('formation').value,concept:conceptState,field:{length:30,width:W,los:10,hashes:'NCAA'},players};let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='KW-offenseplaybook-builder(진).json';a.click();URL.revokeObjectURL(a.href)});
+ $('importBtn').addEventListener('click',()=>$('importFile').click());
+ $('importFile').addEventListener('change',e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+   try{
+    const data=JSON.parse(String(reader.result||''));
+    if(!Array.isArray(data.players)||!data.players.length){$('status').textContent='올바른 플레이 JSON 파일이 아닙니다.';return;}
+    if(data.formation&&[...$('formation').options].some(o=>o.value===data.formation||o.text===data.formation))$('formation').value=data.formation;
+    players=data.players.map(p=>({conceptRole:null,conceptDir:null,...p}));
+    $('playName').value=data.playName||'';
+    $('qbRead').value=data.qbRead||'';
+    $('coaching').value=data.coaching||'';
+    if(data.concept&&concepts[data.concept.name]){
+     conceptState=data.concept;
+     $('conceptSelect').value=data.concept.name;
+     $('conceptSide').value=data.concept.side||'auto';
+    }
+    selected=0;initConceptSlots();render();
+    $('status').textContent=`'${file.name}' 플레이를 불러왔습니다.`;
+   }catch(err){$('status').textContent='JSON 파일을 읽는 중 오류가 발생했습니다.';}
+  };
+  reader.readAsText(file);
+  e.target.value='';
+ });
+ $('exportPng').addEventListener('click',()=>{
+  const svgElNode=$('field');
+  const serializer=new XMLSerializer();
+  const svgStr=serializer.serializeToString(svgElNode);
+  const svgBlob=new Blob([svgStr],{type:'image/svg+xml;charset=utf-8'});
+  const url=URL.createObjectURL(svgBlob);
+  const img=new Image();
+  img.onload=()=>{
+   const canvas=document.createElement('canvas');
+   canvas.width=760;canvas.height=760;
+   const ctx=canvas.getContext('2d');
+   ctx.fillStyle='#1b2632';ctx.fillRect(0,0,760,760);
+   ctx.drawImage(img,0,0);
+   URL.revokeObjectURL(url);
+   const a=document.createElement('a');
+   a.download='KW-offenseplaybook-builder(진).png';
+   a.href=canvas.toDataURL('image/png');
+   a.click();
+   $('status').textContent='작전판 PNG 이미지를 저장했습니다.';
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);$('status').textContent='PNG 변환에 실패했습니다.';};
+  img.src=url;
+ });
+ drawField();loadFormation();
+})();
+</script>
+</body>
+</html>
